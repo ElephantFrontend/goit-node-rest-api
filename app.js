@@ -1,8 +1,11 @@
 import express from "express";
 import morgan from "morgan";
 import cors from "cors";
-
+import "dotenv/config";
+import { sequelize } from "./db/sequelizeData.js";
+import "./models/index.js";
 import contactsRouter from "./routes/contactsRouter.js";
+import authRouter from "./routes/authRouter.js";
 
 const app = express();
 
@@ -10,6 +13,7 @@ app.use(morgan("tiny"));
 app.use(cors());
 app.use(express.json());
 
+app.use("/api/auth", authRouter);
 app.use("/api/contacts", contactsRouter);
 
 app.use((_, res) => {
@@ -21,6 +25,20 @@ app.use((err, req, res, next) => {
   res.status(status).json({ message });
 });
 
-app.listen(3000, () => {
-  console.log("Server is running. Use our API on port: 3000");
-});
+const PORT = process.env.PORT || 3000;
+
+const start = async () => {
+  try {
+    await sequelize.authenticate();
+    console.log("Database connection successful!");
+    await sequelize.sync({ alter: true });
+    app.listen(PORT, () => {
+      console.log(`Server is running. Use our API on port: ${PORT}`);
+    });
+  } catch (error) {
+    console.error(error.message || error);
+    process.exit(1);
+  }
+};
+
+start();
